@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Logística</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f4f5f7; color: #1a1a2e; font-size: 14px; }
+
+  /* NAV */
+  nav { background: #1a1a2e; padding: 0 24px; display: flex; align-items: center; height: 56px; gap: 16px; }
+  nav .logo { color: #fff; font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+  nav .logo span { color: #4fc3f7; }
+  nav .tag { background: #4fc3f7; color: #1a1a2e; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+
+  /* LAYOUT */
+  .page { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: #fff; border-radius: 12px; padding: 18px 20px; border: 1px solid #e8eaed; }
+  .kpi .valor { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .kpi .label { font-size: 12px; color: #666; }
+  .kpi.verde .valor { color: #1b9e4f; }
+  .kpi.azul  .valor { color: #1976d2; }
+  .kpi.naranja .valor { color: #e65100; }
+  .kpi.rojo  .valor { color: #c62828; }
+  .kpi.gris  .valor { color: #444; }
+
+  /* PANEL */
+  .panel { background: #fff; border-radius: 12px; border: 1px solid #e8eaed; margin-bottom: 20px; }
+  .panel-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .panel-header h2 { font-size: 15px; font-weight: 600; }
+  .panel-body { padding: 20px; }
+
+  /* FILTROS */
+  .filtros { display: flex; gap: 10px; flex-wrap: wrap; }
+  .filtros input, .filtros select {
+    border: 1px solid #ddd; border-radius: 8px; padding: 7px 12px;
+    font-size: 13px; outline: none; background: #fafafa;
+    transition: border-color .15s;
+  }
+  .filtros input:focus, .filtros select:focus { border-color: #4fc3f7; background: #fff; }
+  .filtros input { min-width: 200px; }
+  .btn-reset { background: none; border: 1px solid #ddd; border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; color: #555; transition: all .15s; }
+  .btn-reset:hover { border-color: #aaa; color: #222; }
+
+  /* TABLA */
+  .tabla-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #888; border-bottom: 2px solid #f0f0f0; white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid #f8f8f8; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9fafb; }
+  .empty { text-align: center; padding: 40px; color: #aaa; font-size: 13px; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge.entregado  { background: #e8f5e9; color: #2e7d32; }
+  .badge.en_camino  { background: #e3f2fd; color: #1565c0; }
+  .badge.pendiente  { background: #fff8e1; color: #e65100; }
+  .badge.cancelado  { background: #fce4ec; color: #b71c1c; }
+  .badge.desconocido{ background: #f0f0f0; color: #666; }
+
+  /* GRAFICOS */
+  .graficos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 640px) { .graficos { grid-template-columns: 1fr; } }
+  .bar-chart { }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .bar-row .nombre { width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #444; }
+  .bar-track { flex: 1; background: #f0f0f0; border-radius: 4px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .5s ease; }
+  .bar-fill.entregado  { background: #4caf50; }
+  .bar-fill.en_camino  { background: #2196f3; }
+  .bar-fill.pendiente  { background: #ff9800; }
+  .bar-fill.cancelado  { background: #f44336; }
+  .bar-fill.chofer     { background: #7c4dff; }
+  .bar-num { font-size: 12px; color: #888; min-width: 24px; text-align: right; }
+
+  /* CONTADOR */
+  .contador { font-size: 12px; color: #888; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🚛 Logística<span>Pro</span></div>
+  <div class="tag">MVP</div>
+</nav>
+
+<div class="page">
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis">
+    <div class="kpi gris"><div class="valor" id="k-total">—</div><div class="label">Total viajes</div></div>
+    <div class="kpi verde"><div class="valor" id="k-tasa">—</div><div class="label">Tasa de entrega</div></div>
+    <div class="kpi azul"><div class="valor" id="k-camino">—</div><div class="label">En camino</div></div>
+    <div class="kpi naranja"><div class="valor" id="k-pendientes">—</div><div class="label">Pendientes</div></div>
+    <div class="kpi rojo"><div class="valor" id="k-cancelados">—</div><div class="label">Cancelados</div></div>
+    <div class="kpi gris"><div class="valor" id="k-km">—</div><div class="label">Km recorridos</div></div>
+  </div>
+
+  <!-- Gráficos -->
+  <div class="graficos">
+    <div class="panel">
+      <div class="panel-header"><h2>Viajes por estado</h2></div>
+      <div class="panel-body"><div class="bar-chart" id="chart-estado"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Viajes por chofer</h2></div>
+      <div class="panel-body"><div class="bar-chart" id="chart-chofer"></div></div>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Viajes <span class="contador" id="contador"></span></h2>
+      <div class="filtros">
+        <input id="busqueda" placeholder="Buscar origen, destino, chofer…" oninput="cargarTabla()">
+        <select id="filtro-estado" onchange="cargarTabla()"><option value="">Todos los estados</option></select>
+        <select id="filtro-chofer" onchange="cargarTabla()"><option value="">Todos los choferes</option></select>
+        <button class="btn-reset" onclick="resetFiltros()">Limpiar</button>
+      </div>
+    </div>
+    <div class="panel-body" style="padding:0">
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Origen</th>
+              <th>Destino</th>
+              <th>Chofer</th>
+              <th>Estado</th>
+              <th>Km</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+async function cargarKpis() {
+  const d = await fetch("/api/kpis").then(r => r.json());
+  document.getElementById("k-total").textContent       = d.total;
+  document.getElementById("k-tasa").textContent        = d.tasa_entrega + "%";
+  document.getElementById("k-camino").textContent      = d.en_camino;
+  document.getElementById("k-pendientes").textContent  = d.pendientes;
+  document.getElementById("k-cancelados").textContent  = d.cancelados;
+  document.getElementById("k-km").textContent          = d.km_total.toLocaleString() + " km";
+
+  // Gráfico estados
+  const maxE = Math.max(...d.por_estado.map(r => r.total), 1);
+  document.getElementById("chart-estado").innerHTML = d.por_estado.map(r => `
+    <div class="bar-row">
+      <div class="nombre">${r.estado || "—"}</div>
+      <div class="bar-track"><div class="bar-fill ${r.estado}" style="width:${r.total/maxE*100}%"></div></div>
+      <div class="bar-num">${r.total}</div>
+    </div>`).join("");
+
+  // Gráfico choferes
+  const maxC = Math.max(...d.por_chofer.map(r => r.total), 1);
+  document.getElementById("chart-chofer").innerHTML = d.por_chofer.map(r => `
+    <div class="bar-row">
+      <div class="nombre">${r.chofer || "—"}</div>
+      <div class="bar-track"><div class="bar-fill chofer" style="width:${r.total/maxC*100}%"></div></div>
+      <div class="bar-num">${r.total}</div>
+    </div>`).join("");
+}
+
+async function cargarFiltros() {
+  const d = await fetch("/api/filtros").then(r => r.json());
+  const se = document.getElementById("filtro-estado");
+  const sc = document.getElementById("filtro-chofer");
+  d.estados.forEach(e => { const o = document.createElement("option"); o.value = e; o.textContent = e; se.appendChild(o); });
+  d.choferes.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; sc.appendChild(o); });
+}
+
+async function cargarTabla() {
+  const q       = document.getElementById("busqueda").value;
+  const estado  = document.getElementById("filtro-estado").value;
+  const chofer  = document.getElementById("filtro-chofer").value;
+  const params  = new URLSearchParams({ q, estado, chofer });
+  const viajes  = await fetch("/api/viajes?" + params).then(r => r.json());
+
+  document.getElementById("contador").textContent = viajes.length ? `(${viajes.length})` : "";
+
+  const tbody = document.getElementById("tbody");
+  if (!viajes.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">No se encontraron viajes</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = viajes.map(v => `
+    <tr>
+      <td>${v.fecha || "—"}</td>
+      <td>${v.hora_salida || "—"}</td>
+      <td>${v.origen || "—"}</td>
+      <td>${v.destino || "—"}</td>
+      <td>${v.chofer || "—"}</td>
+      <td><span class="badge ${v.estado}">${v.estado || "—"}</span></td>
+      <td>${v.distancia_km ? v.distancia_km.toLocaleString() + " km" : "—"}</td>
+    </tr>`).join("");
+}
+
+function resetFiltros() {
+  document.getElementById("busqueda").value = "";
+  document.getElementById("filtro-estado").value = "";
+  document.getElementById("filtro-chofer").value = "";
+  cargarTabla();
+}
+
+cargarKpis();
+cargarFiltros();
+cargarTabla();
+</script>
+</body>
+</html>
